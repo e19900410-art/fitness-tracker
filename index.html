@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="我的健康日誌">
+<meta name="theme-color" content="#0f0f14">
+<title>我的健康日誌</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #0f0f14;
+    --bg2: #16161e;
+    --bg3: #1e1e2a;
+    --card: #1a1a24;
+    --border: #2a2a38;
+    --accent: #c8f542;
+    --accent2: #f5429e;
+    --accent3: #42c8f5;
+    --text: #e8e8f0;
+    --text2: #8888a0;
+    --warn: #f5a542;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --theme-icon: '🌙';
+  }
+  /* ── Light mode ── */
+  [data-theme="light"] {
+    --bg: #f4f4f0;
+    --bg2: #eaeae4;
+    --bg3: #e0e0d8;
+    --card: #ffffff;
+    --border: #d0d0c8;
+    --accent: #5a9e00;
+    --accent2: #d4006e;
+    --accent3: #007db8;
+    --text: #1a1a24;
+    --text2: #6a6a80;
+    --warn: #c07000;
+    --theme-icon: '☀️';
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f4f0;
+      --bg2: #eaeae4;
+      --bg3: #e0e0d8;
+      --card: #ffffff;
+      --border: #d0d0c8;
+      --accent: #5a9e00;
+      --accent2: #d4006e;
+      --accent3: #007db8;
+      --text: #1a1a24;
+      --text2: #6a6a80;
+      --warn: #c07000;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100dvh;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+  /* ── Header ── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-title { font-family: 'Space Mono', monospace; font-size: 14px; color: var(--accent); letter-spacing: 2px; }
+  .header-date { font-size: 12px; color: var(--text2); }
+  /* ── Nav ── */
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 4px 8px; gap: 3px; border: none; background: none; cursor: pointer;
+    color: var(--text2); font-family: 'Noto Sans TC', sans-serif; font-size: 10px;
+    transition: color .2s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  /* ── Pages ── */
+  .page { display: none; padding: 16px 16px 100px; animation: fadeIn .25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px; margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-title span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+  /* ── Inputs ── */
+  input, select, textarea {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'Noto Sans TC', sans-serif; font-size: 14px;
+    padding: 10px 12px; width: 100%; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--bg3); }
+  label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 5px; margin-top: 10px; }
+  label:first-of-type { margin-top: 0; }
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif; font-size: 14px; font-weight: 500;
+    transition: all .15s; width: 100%; margin-top: 12px;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f14; }
+  .btn-primary:active { transform: scale(.97); }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-pink { background: var(--accent2); color: #fff; }
+  .btn-blue { background: var(--accent3); color: #0f0f14; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; margin-top: 0; width: auto; }
+  /* ── Row helpers ── */
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  /* ── Tags ── */
+  .tag {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text2); cursor: pointer; transition: all .15s; margin: 3px 2px;
+  }
+  .tag.selected { background: var(--accent); color: #0f0f14; border-color: var(--accent); }
+  .tag.pink { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  /* ── Exercise list ── */
+  .exercise-item {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px; margin-bottom: 8px; position: relative;
+  }
+  .exercise-name { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .exercise-meta { font-size: 12px; color: var(--text2); }
+  .del-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: none; border: none; color: var(--accent2); font-size: 16px; cursor: pointer; padding: 2px;
+  }
+  /* ── Stat big number ── */
+  .stat-big { text-align: center; padding: 8px 0; }
+  .stat-num { font-family: 'Space Mono', monospace; font-size: 36px; color: var(--accent); }
+  .stat-unit { font-size: 12px; color: var(--text2); }
+  /* ── Period dot calendar ── */
+  .mini-cal { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-top: 10px; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; background: var(--bg3); color: var(--text2); cursor: pointer;
+    border: 1px solid transparent; transition: all .15s;
+  }
+  .cal-day.period { background: var(--accent2); color: #fff; }
+  .cal-day.predicted { border-color: var(--accent2); color: var(--accent2); }
+  .cal-day.today { border-color: var(--accent); color: var(--accent); }
+  .cal-day.fertile { background: #42f59022; color: #42f590; }
+  .cal-week-header { font-size: 10px; color: var(--text2); text-align: center; }
+  /* ── Shift badge ── */
+  .shift-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+  .shift-day { background: #f5a54220; color: var(--warn); border: 1px solid #f5a54240; }
+  .shift-night { background: #42c8f520; color: var(--accent3); border: 1px solid #42c8f540; }
+  .shift-off { background: #c8f54220; color: var(--accent); border: 1px solid #c8f54240; }
+  /* ── Photo grid ── */
+  .photo-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 10px; }
+  .photo-cell {
+    aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px dashed var(--border);
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg3); overflow: hidden; cursor: pointer; position: relative;
+  }
+  .photo-cell img { width:100%; height:100%; object-fit:cover; }
+  .photo-cell .add-icon { font-size: 24px; color: var(--text2); }
+  /* ── Chart container ── */
+  .chart-wrap { position: relative; height: 180px; margin-top: 10px; }
+  /* ── Progress bar ── */
+  .progress-bar { background: var(--bg3); border-radius: 4px; height: 6px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  /* ── AI result box ── */
+  .ai-box {
+    background: var(--bg3); border: 1px solid var(--accent); border-radius: var(--radius-sm);
+    padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.7;
+    display: none;
+  }
+  .ai-box.show { display: block; animation: fadeIn .3s ease; }
+  .ai-label { font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; }
+  /* ── Summary row ── */
+  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 4px; }
+  .summary-cell { background: var(--bg3); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; }
+  .summary-cell .val { font-family: 'Space Mono', monospace; font-size: 18px; color: var(--accent); }
+  .summary-cell .lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  /* ── Scroll bar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: #000a; z-index: 200;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--bg2); border-radius: var(--radius) var(--radius) 0 0;
+    padding: 20px 20px 40px; width: 100%; max-width: 430px;
+    max-height: 80dvh; overflow-y: auto;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity:0 } to { transform: none; opacity:1 } }
+  .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  /* ── Food log item ── */
+  .food-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; background: var(--bg3); border-radius: var(--radius-sm); margin-bottom: 8px;
+  }
+  .food-thumb { width:50px; height:50px; border-radius: 8px; object-fit:cover; background: var(--border); flex-shrink:0; overflow:hidden; }
+  .food-info { flex: 1; }
+  .food-name { font-size: 13px; font-weight: 500; }
+  .food-cal { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  /* ── Toggle switch ── */
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .toggle-label { font-size:13px; }
+  .toggle { position:relative; width:42px; height:24px; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-slider {
+    position:absolute; inset:0; border-radius:12px; background:var(--bg3); border:1px solid var(--border);
+    cursor:pointer; transition:.2s;
+  }
+  .toggle-slider:before {
+    content:''; position:absolute; width:18px; height:18px; border-radius:50%;
+    background:var(--text2); top:2px; left:2px; transition:.2s;
+  }
+  .toggle input:checked + .toggle-slider { background:var(--accent); }
+  .toggle input:checked + .toggle-slider:before { transform:translateX(18px); background:#0f0f14; }
+
+  /* ── Sets builder ── */
+  .sets-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .sets-row input { text-align:center; }
+  .sets-row span { font-size:12px; color:var(--text2); white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-title">健康日誌</div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="header-date" id="headerDate"></div>
+    <button id="themeBtn" onclick="toggleTheme()" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:16px;cursor:pointer;line-height:1">🌙</button>
+  </div>
+</div>
+
+<!-- Pages -->
+<!-- ══ 1. 重訓 ══ -->
+<div class="page active" id="page-workout">
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> 今日體重</div>
+    <div class="row">
+      <div>
+        <label>體重 (kg)</label>
+        <input type="number" id="todayWeight" placeholder="58.5" step="0.1">
+      </div>
+      <div>
+        <label>量測時間</label>
+        <input type="time" id="weightTime" value="07:00">
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" style="margin-top:10px;width:auto" onclick="saveWeight()">儲存體重</button>
+    <div id="weightHistory" style="margin-top:10px;font-size:12px;color:var(--text2)"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> 新增動作</div>
+
+    <label>分類</label>
+    <div id="categoryTags">
+      <span class="tag selected" onclick="selectCat(this,'powerlifting')">🏋️ 健力三項</span>
+      <span class="tag" onclick="selectCat(this,'machine')">⚙️ 機械類</span>
+      <span class="tag" onclick="selectCat(this,'cardio')">🏃 有氧</span>
+      <span class="tag" onclick="selectCat(this,'other')">➕ 其他</span>
+    </div>
+
+    <label>動作</label>
+    <select id="exSelect">
+      <option value="">— 選擇動作 —</option>
+    </select>
+
+    <label>自訂動作名稱（選填）</label>
+    <input type="text" id="customEx" placeholder="例：坐姿划船">
+
+    <div id="setsBuilder">
+      <label>組數設定</label>
+      <div id="setRows"></div>
+      <button class="btn btn-secondary btn-sm" onclick="addSetRow()" style="margin-top:6px">+ 加一組</button>
+    </div>
+
+    <button class="btn btn-primary" onclick="addExercise()">✚ 加入今日訓練</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> 今日訓練清單</div>
+    <div id="exerciseList"><div style="color:var(--text2);font-size:13px">尚未新增任何動作</div></div>
+    <div class="divider"></div>
+    <div class="stat-big">
+      <div class="stat-num" id="totalVolume">0</div>
+      <div class="stat-unit">今日總訓練量 (kg)</div>
+    </div>
+    <div class="summary-grid" style="margin-top:12px">
+      <div class="summary-cell"><div class="val" id="totalSets">0</div><div class="lbl">總組數</div></div>
+      <div class="summary-cell"><div class="val" id="totalReps">0</div><div class="lbl">總次數</div></div>
+      <div class="summary-cell"><div class="val" id="totalEx">0</div><div class="lbl">動作數</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent3)"></span> 身體測量（每月）</div>
+    <div class="row">
+      <div><label>腰圍 (cm)</label><input type="number" id="waist" placeholder="72" step="0.5"></div>
+      <div><label>臀圍 (cm)</label><input type="number" id="hip" placeholder="90" step="0.5"></div>
+    </div>
+    <div class="row">
+      <div><label>大腿圍 (cm)</label><input type="number" id="thigh" placeholder="55" step="0.5"></div>
+      <div><label>體脂 % (選填)</label><input type="number" id="bf" placeholder="22" step="0.1"></div>
+    </div>
+    <button class="btn btn-blue" onclick="saveMeasure()">儲存測量</button>
+  </div>
+</div>
+
+<!-- ══ 2. 經期 ══ -->
+<div class="page" id="page-period">
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent2)"></span> 本次月經</div>
+    <div class="row">
+      <div><label>開始日</label><input type="date" id="periodStart"></div>
+      <div><label>結束日</label><input type="date" id="periodEnd"></div>
+    </div>
+    <label>症狀</label>
+    <div id="symptomTags">
+      <span class="tag" onclick="this.classList.toggle('selected')">😣 經痛</span>
+      <span class="tag" onclick="this.classList.toggle('selected')">😴 疲憊</span>
+      <span class="tag" onclick="this.classList.toggle('selected')">💢 頭痛</span>
+      <span class="tag" onclick="this.classList.toggle('selected')">😤 情緒波動</span>
+      <span class="tag" onclick="this.classList.toggle('selected')">🎈 腹脹</span>
+      <span class="tag" onclick="this.classList.toggle('selected')">⚡ 精力充沛</span>
+    </div>
+    <label>流量</label>
+    <div>
+      <span class="tag" onclick="selectFlow(this,'少')">少</span>
+      <span class="tag" onclick="selectFlow(this,'中')">中</span>
+      <span class="tag" onclick="selectFlow(this,'多')">多</span>
+      <span class="tag" onclick="selectFlow(this,'不規則')">不規則</span>
+    </div>
+    <button class="btn btn-pink" onclick="savePeriod()">記錄這次月經</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent2)"></span> 週期日曆</div>
+    <div style="display:flex;gap:12px;font-size:11px;color:var(--text2);flex-wrap:wrap">
+      <span>🔴 月經期</span><span>🌿 排卵期</span><span>🔵 預測</span>
+    </div>
+    <div class="mini-cal" id="miniCal"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent2)"></span> 週期統計</div>
+    <div class="summary-grid">
+      <div class="summary-cell"><div class="val" id="avgCycle">—</div><div class="lbl">平均週期(天)</div></div>
+      <div class="summary-cell"><div class="val" id="avgDuration">—</div><div class="lbl">平均天數</div></div>
+      <div class="summary-cell"><div class="val" id="nextPeriod">—</div><div class="lbl">下次預測</div></div>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:var(--bg3);border-radius:var(--radius-sm);font-size:13px;line-height:1.7" id="periodAdvice">
+      記錄至少 2 次月經後，系統會自動分析你的週期狀況 💗
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent2)"></span> 訓練建議（依週期）</div>
+    <div id="cyclePhaseAdvice" style="font-size:13px;line-height:1.7;color:var(--text2)">
+      — 填入月經日期後顯示 —
+    </div>
+  </div>
+</div>
+
+<!-- ══ 3. 上班 ══ -->
+<div class="page" id="page-work">
+  <div class="card">
+    <div class="card-title"><span style="background:var(--warn)"></span> 今日班表</div>
+    <label>日期</label>
+    <input type="date" id="shiftDate">
+    <label>班別</label>
+    <div>
+      <span class="tag" onclick="selectShift(this,'day')">🌞 白班</span>
+      <span class="tag" onclick="selectShift(this,'night')">🌙 小夜</span>
+      <span class="tag" onclick="selectShift(this,'midnight')">🌃 大夜 (凌晨值班)</span>
+      <span class="tag" onclick="selectShift(this,'off')">😴 休假</span>
+    </div>
+    <div id="nightExtra" style="display:none;margin-top:10px">
+      <label>值班時段</label>
+      <div class="row">
+        <div><input type="time" id="nightStart" value="00:00"></div>
+        <div><input type="time" id="nightEnd" value="03:00"></div>
+      </div>
+    </div>
+    <label>備註</label>
+    <input type="text" id="shiftNote" placeholder="例：加班、特殊狀況">
+    <button class="btn btn-primary" onclick="saveShift()">儲存班表</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--warn)"></span> 本月班表</div>
+    <div id="shiftList" style="font-size:13px;line-height:2;color:var(--text2)">尚無記錄</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--warn)"></span> 大夜班 vs 訓練效果</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.8" id="nightTrainCorr">
+      記錄至少 1 週班表與訓練後，這裡會分析大夜班對你訓練的影響 📊
+    </div>
+  </div>
+</div>
+
+<!-- ══ 4. 飲食 ══ -->
+<div class="page" id="page-food">
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent3)"></span> 今日飲食</div>
+    <label>餐別</label>
+    <div>
+      <span class="tag selected" onclick="selectMeal(this,'早餐')">🌅 早餐</span>
+      <span class="tag" onclick="selectMeal(this,'午餐')">☀️ 午餐</span>
+      <span class="tag" onclick="selectMeal(this,'晚餐')">🌙 晚餐</span>
+      <span class="tag" onclick="selectMeal(this,'點心')">🍎 點心</span>
+    </div>
+    <label>描述 / 內容</label>
+    <input type="text" id="foodDesc" placeholder="例：雞胸肉飯糰、美式咖啡">
+    <div class="row">
+      <div><label>熱量 (kcal)</label><input type="number" id="foodCal" placeholder="350"></div>
+      <div><label>蛋白質 (g)</label><input type="number" id="foodPro" placeholder="30"></div>
+    </div>
+    <label>照片</label>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('foodPhoto').click()">📷 拍照</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('foodGallery').click()">🖼️ 從相簿選取</button>
+      <input type="file" id="foodPhoto" accept="image/*" capture="environment" style="display:none" onchange="previewFood(this)">
+      <input type="file" id="foodGallery" accept="image/*" style="display:none" onchange="previewFood(this)">
+      <span id="photoName" style="font-size:12px;color:var(--text2)">未選擇</span>
+    </div>
+    <div id="foodPreview" style="margin-top:10px;display:none">
+      <img id="foodPreviewImg" style="width:100%;max-height:180px;object-fit:cover;border-radius:var(--radius-sm)">
+    </div>
+    <button class="btn btn-blue" onclick="addFood()">✚ 加入今日飲食</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent3)"></span> 今日飲食紀錄</div>
+    <div id="foodList"><div style="color:var(--text2);font-size:13px">尚無記錄</div></div>
+    <div class="divider"></div>
+    <div class="summary-grid">
+      <div class="summary-cell"><div class="val" id="totalCal">0</div><div class="lbl">總熱量 kcal</div></div>
+      <div class="summary-cell"><div class="val" id="totalPro">0</div><div class="lbl">蛋白質 g</div></div>
+      <div class="summary-cell"><div class="val" id="mealCount">0</div><div class="lbl">餐次</div></div>
+    </div>
+    <div style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2)">
+        <span>蛋白質目標（體重×1.6）</span>
+        <span id="proTarget">— g</span>
+      </div>
+      <div class="progress-bar" style="margin-top:6px">
+        <div class="progress-fill" id="proProgress" style="width:0%;background:var(--accent3)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent3)"></span> 飲食相片記錄</div>
+    <div class="photo-grid" id="photoGrid">
+      <div class="photo-cell" onclick="document.getElementById('gridPhoto').click()">
+        <span class="add-icon">＋</span>
+      </div>
+      <input type="file" id="gridPhoto" accept="image/*" style="display:none" onchange="addGridPhoto(this)">
+    </div>
+  </div>
+</div>
+
+<!-- ══ 5. 統計 ══ -->
+<div class="page" id="page-stats">
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> 體重趨勢</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <span class="tag selected btn-sm" onclick="setWeightRange(this,7)">7天</span>
+      <span class="tag btn-sm" onclick="setWeightRange(this,14)">14天</span>
+      <span class="tag btn-sm" onclick="setWeightRange(this,30)">30天</span>
+    </div>
+    <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> 訓練量趨勢</div>
+    <div class="chart-wrap"><canvas id="volumeChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent3)"></span> 熱量 vs 訓練量</div>
+    <div class="chart-wrap"><canvas id="calVolumeChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent2)"></span> 本月摘要</div>
+    <div class="summary-grid">
+      <div class="summary-cell"><div class="val" id="statTrainDays">0</div><div class="lbl">訓練天數</div></div>
+      <div class="summary-cell"><div class="val" id="statNightShifts">0</div><div class="lbl">大夜班次</div></div>
+      <div class="summary-cell"><div class="val" id="statAvgCal">0</div><div class="lbl">平均熱量</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span style="background:var(--accent)"></span> AI 綜合分析</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">
+      整合你的訓練、飲食、班表與經期資料，提供個人化建議
+    </div>
+    <div id="apiKeySection">
+      <label>Anthropic API Key（一次性設定）</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." style="flex:1">
+        <button class="btn btn-secondary btn-sm" onclick="saveApiKey()">儲存</button>
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.6">
+        🔒 Key 只存在你的裝置本地，不會上傳。<br>
+        取得方式：<a href="https://console.anthropic.com/keys" target="_blank" style="color:var(--accent3)">console.anthropic.com/keys</a>
+      </div>
+    </div>
+    <div id="apiKeySet" style="display:none;font-size:12px;color:var(--accent);margin-bottom:8px">✅ API Key 已設定 <button onclick="clearApiKey()" style="background:none;border:none;color:var(--accent2);font-size:11px;cursor:pointer;margin-left:8px">清除</button></div>
+    <button class="btn btn-primary" onclick="runAIAnalysis()">🤖 開始 AI 分析</button>
+    <div class="ai-box" id="aiResult">
+      <div class="ai-label">AI 分析結果</div>
+      <div id="aiText" style="white-space:pre-wrap;line-height:1.8"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('workout',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11M12 2v20M4 12h16"/></svg>
+    重訓
+  </button>
+  <button class="nav-btn" onclick="showPage('period',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+    經期
+  </button>
+  <button class="nav-btn" onclick="showPage('work',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+    上班
+  </button>
+  <button class="nav-btn" onclick="showPage('food',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>
+    飲食
+  </button>
+  <button class="nav-btn" onclick="showPage('stats',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    統計
+  </button>
+</nav>
+
+<script>
+// ══════════════════════════════════════
+//  DATA LAYER — localStorage
+// ══════════════════════════════════════
+const DB = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)||'null') }catch(e){return null} },
+  set(k,v){ localStorage.setItem(k,JSON.stringify(v)) },
+  push(k,item){ const arr=DB.get(k)||[]; arr.push(item); DB.set(k,arr); return arr; }
+};
+
+const today = ()=> new Date().toISOString().slice(0,10);
+const fmt = d=> d ? new Date(d).toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'}) : '—';
+const fmtFull = d=> d ? new Date(d).toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'}) : '—';
+
+// ══ Init ══
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+document.querySelectorAll('input[type=date]').forEach(el=>{ if(!el.value) el.value=today(); });
+
+// ══════════ NAV ══════════
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='stats') initCharts();
+  if(id==='period') renderCal();
+  if(id==='work') renderShifts();
+}
+
+// ══════════ WORKOUT ══════════
+const EXERCISES = {
+  powerlifting: ['深蹲 Squat','臥推 Bench Press','硬舉 Deadlift'],
+  machine: ['腿推機','坐姿腿彎舉','坐姿腿伸展','坐姿划船','滑輪下拉','肩推機','胸推機','蝴蝶機','坐姿腿外展','坐姿腿內夾','腹肌機','背伸展機'],
+  cardio: ['跑步機','橢圓機','飛輪','划船機'],
+  other: ['槓鈴彎舉','啞鈴側平舉','引體向上','伏地挺身','仰臥起坐']
+};
+
+let currentCat = 'powerlifting';
+function selectCat(el, cat){
+  document.querySelectorAll('#categoryTags .tag').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected');
+  currentCat = cat;
+  const sel = document.getElementById('exSelect');
+  sel.innerHTML = '<option value="">— 選擇動作 —</option>';
+  EXERCISES[cat].forEach(e=>{ const o=document.createElement('option'); o.value=e; o.textContent=e; sel.appendChild(o); });
+}
+selectCat(document.querySelector('#categoryTags .tag'), 'powerlifting');
+
+let setCount = 1;
+function addSetRow(){
+  setCount++;
+  const div = document.createElement('div');
+  div.className='sets-row';
+  div.innerHTML=`<input type="number" placeholder="組${setCount}" value="${setCount}" style="width:40px" readonly>
+  <input type="number" class="set-kg" placeholder="kg" step="0.5" style="width:80px">
+  <span>kg ×</span>
+  <input type="number" class="set-reps" placeholder="次" style="width:70px">
+  <span>次</span>
+  <button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--accent2);font-size:16px;cursor:pointer;padding:2px">✕</button>`;
+  document.getElementById('setRows').appendChild(div);
+}
+// init 3 sets
+function initSets(){
+  document.getElementById('setRows').innerHTML='';
+  setCount=0;
+  for(let i=0;i<3;i++) addSetRow();
+}
+initSets();
+
+function addExercise(){
+  const name = document.getElementById('customEx').value || document.getElementById('exSelect').value;
+  if(!name){ alert('請選擇或輸入動作名稱'); return; }
+  const rows = document.querySelectorAll('#setRows .sets-row');
+  const sets = [];
+  rows.forEach(r=>{
+    const kg = parseFloat(r.querySelector('.set-kg').value)||0;
+    const reps = parseInt(r.querySelector('.set-reps').value)||0;
+    if(kg>0||reps>0) sets.push({kg,reps});
+  });
+  if(!sets.length){ alert('請填入至少一組的重量與次數'); return; }
+  const item = { date:today(), name, cat:currentCat, sets };
+  DB.push('workouts_'+today(), item);
+  renderExerciseList();
+  document.getElementById('customEx').value='';
+  document.getElementById('exSelect').value='';
+  initSets();
+}
+
+function renderExerciseList(){
+  const data = DB.get('workouts_'+today())||[];
+  const el = document.getElementById('exerciseList');
+  if(!data.length){ el.innerHTML='<div style="color:var(--text2);font-size:13px">尚未新增任何動作</div>'; }
+  else {
+    el.innerHTML = data.map((item,i)=>`
+      <div class="exercise-item">
+        <button class="del-btn" onclick="delExercise(${i})">✕</button>
+        <div class="exercise-name">${item.name}</div>
+        <div class="exercise-meta">${item.sets.map((s,j)=>`第${j+1}組：${s.kg}kg × ${s.reps}次`).join(' ｜ ')}</div>
+        <div class="exercise-meta" style="margin-top:4px;color:var(--accent)">小計：${item.sets.reduce((a,s)=>a+s.kg*s.reps,0).toFixed(0)} kg</div>
+      </div>`).join('');
+  }
+  // calc totals
+  let vol=0, sets=0, reps=0;
+  data.forEach(item=>{ item.sets.forEach(s=>{ vol+=s.kg*s.reps; sets++; reps+=s.reps; }); });
+  document.getElementById('totalVolume').textContent = vol.toFixed(0);
+  document.getElementById('totalSets').textContent = sets;
+  document.getElementById('totalReps').textContent = reps;
+  document.getElementById('totalEx').textContent = data.length;
+  // save daily volume for charts
+  const dayStats = DB.get('dayStats')||{};
+  dayStats[today()] = { ...(dayStats[today()]||{}), volume:vol };
+  DB.set('dayStats',dayStats);
+}
+renderExerciseList();
+
+function delExercise(i){
+  const data = DB.get('workouts_'+today())||[];
+  data.splice(i,1);
+  DB.set('workouts_'+today(),data);
+  renderExerciseList();
+}
+
+function saveWeight(){
+  const w = parseFloat(document.getElementById('todayWeight').value);
+  if(!w) return;
+  const weights = DB.get('weights')||[];
+  const existing = weights.findIndex(x=>x.date===today());
+  if(existing>-1) weights[existing].w=w;
+  else weights.push({date:today(),w});
+  DB.set('weights',weights);
+  // update protein target
+  document.getElementById('proTarget').textContent = (w*1.6).toFixed(0)+' g';
+  const foods = DB.get('foods_'+today())||[];
+  updateFoodStats(foods);
+  renderWeightHistory();
+}
+
+function renderWeightHistory(){
+  const weights = (DB.get('weights')||[]).slice(-5).reverse();
+  const el = document.getElementById('weightHistory');
+  if(!weights.length) return;
+  el.innerHTML = weights.map(x=>`<span style="margin-right:10px">${fmt(x.date)} <b style="color:var(--accent)">${x.w}</b>kg</span>`).join('');
+}
+renderWeightHistory();
+
+function saveMeasure(){
+  const data = { date:today(), waist:document.getElementById('waist').value, hip:document.getElementById('hip').value, thigh:document.getElementById('thigh').value, bf:document.getElementById('bf').value };
+  DB.push('measures',data);
+  alert('✅ 測量資料已儲存！');
+}
+
+// ══════════ PERIOD ══════════
+let selectedFlow = '';
+function selectFlow(el,v){
+  document.querySelectorAll('#page-period .card:first-child .tag').forEach(t=>{ if(['少','中','多','不規則'].includes(t.textContent)) t.classList.remove('selected'); });
+  el.classList.add('selected'); selectedFlow=v;
+}
+
+function savePeriod(){
+  const s = document.getElementById('periodStart').value;
+  const e = document.getElementById('periodEnd').value;
+  if(!s){ alert('請填入開始日期'); return; }
+  const symptoms = [...document.querySelectorAll('#symptomTags .tag.selected')].map(t=>t.textContent);
+  DB.push('periods',{start:s, end:e||s, flow:selectedFlow, symptoms});
+  renderCal();
+  calcPeriodStats();
+  alert('✅ 月經紀錄已儲存！');
+}
+
+function renderCal(){
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const periods = DB.get('periods')||[];
+  const todayStr = today();
+
+  // build period date set
+  const periodDays = new Set();
+  periods.forEach(p=>{
+    const s=new Date(p.start), e=new Date(p.end);
+    for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)) periodDays.add(d.toISOString().slice(0,10));
+  });
+
+  // predict next
+  let predictStart=null, predictEnd=null;
+  if(periods.length>=1){
+    const lastStart = new Date(periods[periods.length-1].start);
+    const avgCycle = calcAvgCycle();
+    const next = new Date(lastStart); next.setDate(next.getDate()+avgCycle);
+    predictStart = next.toISOString().slice(0,10);
+    const pe = new Date(next); pe.setDate(pe.getDate()+5);
+    predictEnd = pe.toISOString().slice(0,10);
+  }
+
+  // fertile window (approx day 12-16 of cycle)
+  const fertileDays = new Set();
+  periods.forEach(p=>{
+    const s=new Date(p.start);
+    for(let i=11;i<=15;i++){
+      const fd=new Date(s); fd.setDate(fd.getDate()+i);
+      fertileDays.add(fd.toISOString().slice(0,10));
+    }
+  });
+
+  const cal = document.getElementById('miniCal');
+  const headers = ['日','一','二','三','四','五','六'];
+  cal.innerHTML = headers.map(h=>`<div class="cal-week-header">${h}</div>`).join('');
+  for(let i=0;i<firstDay;i++) cal.innerHTML+='<div></div>';
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    let cls='cal-day';
+    if(dateStr===todayStr) cls+=' today';
+    if(periodDays.has(dateStr)) cls+=' period';
+    else if(predictStart && dateStr>=predictStart && dateStr<=predictEnd) cls+=' predicted';
+    else if(fertileDays.has(dateStr) && !periodDays.has(dateStr)) cls+=' fertile';
+    cal.innerHTML+=`<div class="${cls}">${d}</div>`;
+  }
+  calcPeriodStats();
+  updateCyclePhaseAdvice();
+}
+
+function calcAvgCycle(){
+  const periods = DB.get('periods')||[];
+  if(periods.length<2) return 28;
+  let total=0,count=0;
+  for(let i=1;i<periods.length;i++){
+    const diff=(new Date(periods[i].start)-new Date(periods[i-1].start))/(1000*60*60*24);
+    if(diff>15&&diff<45){ total+=diff; count++; }
+  }
+  return count>0 ? Math.round(total/count) : 28;
+}
+
+function calcPeriodStats(){
+  const periods = DB.get('periods')||[];
+  if(periods.length<1) return;
+  const avgC = calcAvgCycle();
+  const avgD = Math.round(periods.reduce((a,p)=>{ const d=(new Date(p.end)-new Date(p.start))/(1000*60*60*24)+1; return a+d; },0)/periods.length);
+  const last = new Date(periods[periods.length-1].start);
+  const next = new Date(last); next.setDate(next.getDate()+avgC);
+  const daysUntil = Math.round((next-new Date())/(1000*60*60*24));
+  document.getElementById('avgCycle').textContent = avgC;
+  document.getElementById('avgDuration').textContent = avgD;
+  document.getElementById('nextPeriod').textContent = daysUntil>0 ? `${daysUntil}天後` : '本週';
+
+  let advice = `📊 已記錄 ${periods.length} 次月經\n`;
+  advice += `平均週期 ${avgC} 天（正常範圍 21-35 天）\n`;
+  if(avgC<21) advice+='⚠️ 週期偏短，建議諮詢婦科醫師\n';
+  if(avgC>35) advice+='⚠️ 週期偏長，可能與壓力或訓練強度有關\n';
+  advice += `下次月經預計：${next.toLocaleDateString('zh-TW',{month:'long',day:'numeric'})}`;
+  document.getElementById('periodAdvice').textContent = advice;
+}
+
+function updateCyclePhaseAdvice(){
+  const periods = DB.get('periods')||[];
+  if(!periods.length){ return; }
+  const last = new Date(periods[periods.length-1].start);
+  const daysSince = Math.round((new Date()-last)/(1000*60*60*24));
+  const avgC = calcAvgCycle();
+  let phase='', advice='';
+  if(daysSince<=5){ phase='🔴 月經期'; advice='建議輕度訓練（瑜珈、散步），避免大重量。多補充鐵質。'; }
+  else if(daysSince<=13){ phase='🌱 卵泡期'; advice='荷爾蒙上升，體力逐漸恢復！可開始增加訓練強度，是力量提升的好時機。'; }
+  else if(daysSince<=16){ phase='🌿 排卵期'; advice='體力、爆發力最佳期！建議挑戰最大重量，進行高強度訓練。'; }
+  else if(daysSince<avgC){ phase='🌙 黃體期'; advice='體力可能下降，注意休息。訓練維持中等強度，避免過度消耗。睡眠尤其重要。'; }
+  document.getElementById('cyclePhaseAdvice').innerHTML=`<b style="font-size:14px">${phase}</b>（距上次月經第 ${daysSince} 天）<br><br>${advice}`;
+}
+
+// ══════════ WORK ══════════
+let currentShift='';
+function selectShift(el,type){
+  document.querySelectorAll('#page-work .card:first-child .tag').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected'); currentShift=type;
+  document.getElementById('nightExtra').style.display = type==='midnight'?'block':'none';
+}
+
+function saveShift(){
+  const date = document.getElementById('shiftDate').value;
+  const note = document.getElementById('shiftNote').value;
+  const nightStart = document.getElementById('nightStart').value;
+  const nightEnd = document.getElementById('nightEnd').value;
+  if(!currentShift){ alert('請選擇班別'); return; }
+  const shifts = DB.get('shifts')||{};
+  shifts[date] = { type:currentShift, note, nightStart, nightEnd };
+  DB.set('shifts',shifts);
+  renderShifts();
+  checkNightTrainCorr();
+}
+
+function renderShifts(){
+  const shifts = DB.get('shifts')||{};
+  const el = document.getElementById('shiftList');
+  const keys = Object.keys(shifts).sort().reverse().slice(0,15);
+  if(!keys.length){ el.innerHTML='<div style="color:var(--text2)">尚無記錄</div>'; return; }
+  const labels = { day:'🌞 白班', night:'🌙 小夜', midnight:'🌃 大夜', off:'😴 休假' };
+  const badge = { day:'shift-day', night:'shift-night', midnight:'shift-night', off:'shift-off' };
+  el.innerHTML = keys.map(k=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+    <span style="font-size:13px">${fmtFull(k)}</span>
+    <span class="shift-badge ${badge[shifts[k].type]||'shift-off'}">${labels[shifts[k].type]||shifts[k].type}</span>
+  </div>`).join('');
+}
+renderShifts();
+
+function checkNightTrainCorr(){
+  const shifts = DB.get('shifts')||{};
+  const dayStats = DB.get('dayStats')||{};
+  const nights = Object.keys(shifts).filter(d=>shifts[d].type==='midnight');
+  if(!nights.length){ return; }
+  // find training day after night shift
+  let nightAfterVols=[], normalVols=[];
+  Object.keys(dayStats).forEach(d=>{
+    const prev = new Date(d); prev.setDate(prev.getDate()-1);
+    const prevStr = prev.toISOString().slice(0,10);
+    if(nights.includes(prevStr)) nightAfterVols.push(dayStats[d].volume||0);
+    else normalVols.push(dayStats[d].volume||0);
+  });
+  if(!nightAfterVols.length){ document.getElementById('nightTrainCorr').textContent='大夜班後隔天尚無訓練資料'; return; }
+  const avg = arr=>arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(0) : 0;
+  const na=avg(nightAfterVols), nm=avg(normalVols);
+  const diff = nm>0 ? Math.round((na-nm)/nm*100) : 0;
+  document.getElementById('nightTrainCorr').innerHTML=`
+    大夜班後訓練量：<b style="color:var(--accent2)">${na} kg</b><br>
+    一般日訓練量：<b style="color:var(--accent)">${nm} kg</b><br>
+    ${diff<0?`<span style="color:var(--accent2)">大夜班後訓練量減少約 ${Math.abs(diff)}%，注意睡眠恢復！</span>`:'大夜班後訓練量正常，恢復能力不錯 💪'}`;
+  // update monthly stats
+  document.getElementById('statNightShifts').textContent = nights.filter(d=>d.slice(0,7)===today().slice(0,7)).length;
+}
+checkNightTrainCorr();
+
+// ══════════ FOOD ══════════
+let currentMeal='早餐';
+function selectMeal(el,m){
+  document.querySelectorAll('#page-food .card:first-child .tag').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected'); currentMeal=m;
+}
+
+function previewFood(input){
+  if(!input.files[0]) return;
+  document.getElementById('photoName').textContent=input.files[0].name;
+  const reader=new FileReader();
+  reader.onload=e=>{ document.getElementById('foodPreviewImg').src=e.target.result; document.getElementById('foodPreview').style.display='block'; };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function addFood(){
+  const desc=document.getElementById('foodDesc').value; if(!desc) return;
+  const cal=parseInt(document.getElementById('foodCal').value)||0;
+  const pro=parseInt(document.getElementById('foodPro').value)||0;
+  const imgSrc=document.getElementById('foodPreviewImg').src||'';
+  const item={meal:currentMeal, desc, cal, pro, img:imgSrc.startsWith('data:')?imgSrc:'', time:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})};
+  const foods = DB.push('foods_'+today(),item);
+  updateFoodStats(foods);
+  document.getElementById('foodDesc').value='';
+  document.getElementById('foodCal').value='';
+  document.getElementById('foodPro').value='';
+  document.getElementById('foodPreview').style.display='none';
+  document.getElementById('photoName').textContent='未選擇';
+}
+
+function updateFoodStats(foods){
+  if(!foods) foods=DB.get('foods_'+today())||[];
+  const totalCal=foods.reduce((a,f)=>a+f.cal,0);
+  const totalPro=foods.reduce((a,f)=>a+f.pro,0);
+  document.getElementById('totalCal').textContent=totalCal;
+  document.getElementById('totalPro').textContent=totalPro;
+  document.getElementById('mealCount').textContent=foods.length;
+  // protein progress
+  const weights=DB.get('weights')||[];
+  const latestW=weights.length?weights[weights.length-1].w:60;
+  const target=latestW*1.6;
+  document.getElementById('proTarget').textContent=target.toFixed(0)+' g';
+  document.getElementById('proProgress').style.width=Math.min(100,totalPro/target*100)+'%';
+  // render list
+  const el=document.getElementById('foodList');
+  if(!foods.length){el.innerHTML='<div style="color:var(--text2);font-size:13px">尚無記錄</div>';return;}
+  el.innerHTML=foods.map((f,i)=>`<div class="food-item">
+    ${f.img?`<div class="food-thumb"><img src="${f.img}" style="width:100%;height:100%;object-fit:cover"></div>`:'<div class="food-thumb" style="display:flex;align-items:center;justify-content:center;font-size:22px">🍽️</div>'}
+    <div class="food-info">
+      <div class="food-name">${f.meal} · ${f.time}</div>
+      <div class="food-name" style="margin-top:2px">${f.desc}</div>
+      <div class="food-cal">${f.cal?f.cal+'kcal':''} ${f.pro?'· 蛋白質'+f.pro+'g':''}</div>
+    </div>
+    <button onclick="delFood(${i})" style="background:none;border:none;color:var(--accent2);font-size:16px;cursor:pointer;padding:4px">✕</button>
+  </div>`).join('');
+  // save to dayStats
+  const dayStats=DB.get('dayStats')||{};
+  dayStats[today()]={...(dayStats[today()]||{}), cal:totalCal, pro:totalPro};
+  DB.set('dayStats',dayStats);
+  document.getElementById('statAvgCal').textContent=totalCal;
+}
+updateFoodStats();
+
+function delFood(i){
+  const foods=DB.get('foods_'+today())||[];
+  foods.splice(i,1); DB.set('foods_'+today(),foods);
+  updateFoodStats(foods);
+}
+
+function addGridPhoto(input){
+  if(!input.files[0]) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const grid=document.getElementById('photoGrid');
+    const cell=document.createElement('div');
+    cell.className='photo-cell';
+    cell.innerHTML=`<img src="${e.target.result}">`;
+    grid.insertBefore(cell,grid.lastElementChild);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+// ══════════ CHARTS ══════════
+let charts={};
+function initCharts(){
+  const dayStats=DB.get('dayStats')||{};
+  const weights=DB.get('weights')||[];
+  const labels7=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); labels7.push(d.toISOString().slice(0,10)); }
+
+  const cOpts={
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:'#8888a0',font:{size:10}},grid:{color:'#2a2a38'}},
+      y:{ticks:{color:'#8888a0',font:{size:10}},grid:{color:'#2a2a38'}}
+    }
+  };
+
+  // Weight chart
+  if(charts.weight) charts.weight.destroy();
+  const wData=labels7.map(d=>{ const w=weights.find(x=>x.date===d); return w?w.w:null; });
+  charts.weight=new Chart(document.getElementById('weightChart'),{
+    type:'line',
+    data:{labels:labels7.map(d=>d.slice(5)),datasets:[{data:wData,borderColor:'#c8f542',backgroundColor:'#c8f54215',tension:.4,spanGaps:true,pointBackgroundColor:'#c8f542',pointRadius:4}]},
+    options:{...cOpts,scales:{...cOpts.scales,y:{...cOpts.scales.y,title:{display:true,text:'kg',color:'#8888a0'}}}}
+  });
+
+  // Volume chart
+  if(charts.volume) charts.volume.destroy();
+  const vData=labels7.map(d=>dayStats[d]?.volume||0);
+  charts.volume=new Chart(document.getElementById('volumeChart'),{
+    type:'bar',
+    data:{labels:labels7.map(d=>d.slice(5)),datasets:[{data:vData,backgroundColor:'#c8f54280',borderColor:'#c8f542',borderWidth:1,borderRadius:4}]},
+    options:cOpts
+  });
+
+  // Cal vs Volume
+  if(charts.calVol) charts.calVol.destroy();
+  const calData=labels7.map(d=>dayStats[d]?.cal||0);
+  charts.calVol=new Chart(document.getElementById('calVolumeChart'),{
+    type:'line',
+    data:{labels:labels7.map(d=>d.slice(5)),datasets:[
+      {label:'熱量(kcal)',data:calData,borderColor:'#42c8f5',tension:.4,spanGaps:true,yAxisID:'y'},
+      {label:'訓練量(kg)',data:vData,borderColor:'#c8f542',tension:.4,spanGaps:true,yAxisID:'y1'}
+    ]},
+    options:{...cOpts,plugins:{legend:{display:true,labels:{color:'#e8e8f0',font:{size:11}}}},
+      scales:{x:cOpts.scales.x,
+        y:{...cOpts.scales.y,position:'left'},
+        y1:{...cOpts.scales.y,position:'right',grid:{drawOnChartArea:false}}
+      }}
+  });
+
+  // Monthly stats
+  const trainDays=Object.keys(dayStats).filter(d=>d.slice(0,7)===today().slice(0,7)&&(dayStats[d].volume||0)>0).length;
+  document.getElementById('statTrainDays').textContent=trainDays;
+}
+
+function setWeightRange(el,days){
+  document.querySelectorAll('#page-stats .card:first-child .tag').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected');
+  // re-init with range — for now just reinit (can extend)
+  initCharts();
+}
+
+// ══════════ THEME ══════════
+function applyTheme(theme){
+  const root = document.documentElement;
+  if(theme==='dark'){ root.setAttribute('data-theme','dark'); document.getElementById('themeBtn').textContent='☀️'; }
+  else if(theme==='light'){ root.setAttribute('data-theme','light'); document.getElementById('themeBtn').textContent='🌙'; }
+  else { root.removeAttribute('data-theme'); }
+  // update chart colors if visible
+  const metaTheme = document.querySelector('meta[name=theme-color]');
+  if(metaTheme) metaTheme.content = theme==='light'?'#f4f4f0':'#0f0f14';
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme');
+  const sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  let next;
+  if(!cur){ next = sys==='light' ? 'dark' : 'light'; }
+  else if(cur==='light'){ next='dark'; }
+  else { next='light'; }
+  DB.set('theme', next);
+  applyTheme(next);
+}
+// Init theme
+(function(){
+  const saved = DB.get('theme');
+  if(saved) applyTheme(saved);
+  else {
+    const sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.getElementById('themeBtn').textContent = sys==='light'?'🌙':'☀️';
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{
+    if(!DB.get('theme')) applyTheme(e.matches?'dark':'light');
+  });
+})();
+
+// ══════════ API KEY ══════════
+function saveApiKey(){
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if(!key.startsWith('sk-')){ alert('請輸入正確的 API Key（以 sk- 開頭）'); return; }
+  DB.set('apiKey', key);
+  document.getElementById('apiKeyInput').value='';
+  checkApiKeyUI();
+  alert('✅ API Key 已儲存！');
+}
+function clearApiKey(){ DB.set('apiKey',null); checkApiKeyUI(); }
+function checkApiKeyUI(){
+  const has = !!DB.get('apiKey');
+  document.getElementById('apiKeySection').style.display = has?'none':'block';
+  document.getElementById('apiKeySet').style.display = has?'block':'none';
+}
+checkApiKeyUI();
+
+// ══════════ AI ANALYSIS ══════════
+async function runAIAnalysis(){
+  const apiKey = DB.get('apiKey');
+  if(!apiKey){ alert('請先設定 Anthropic API Key'); document.getElementById('apiKeySection').style.display='block'; return; }
+  const btn = document.querySelector('#page-stats .btn-primary');
+  btn.textContent='⏳ 分析中...'; btn.disabled=true;
+  const aiBox=document.getElementById('aiResult');
+  const aiText=document.getElementById('aiText');
+  aiBox.classList.add('show');
+  aiText.textContent='正在整合你的資料進行分析...';
+
+  const weights=DB.get('weights')||[];
+  const periods=DB.get('periods')||[];
+  const shifts=DB.get('shifts')||{};
+  const dayStats=DB.get('dayStats')||{};
+  const foods7=[];
+  for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().slice(0,10);const f=DB.get('foods_'+ds)||[];if(f.length)foods7.push({date:ds,count:f.length,cal:f.reduce((a,x)=>a+x.cal,0),pro:f.reduce((a,x)=>a+x.pro,0)});}
+  const recentWeights=weights.slice(-7);
+  const recentVolumes=Object.entries(dayStats).slice(-7);
+  const nightShifts=Object.keys(shifts).filter(d=>shifts[d].type==='midnight').length;
+  const avgCycle=calcAvgCycle();
+  const lastPeriod=periods.length?periods[periods.length-1]:null;
+
+  const prompt=`你是一位健身與健康顧問。請根據以下使用者資料，用繁體中文給出具體的個人化建議（約250字），分為：訓練建議、飲食建議、睡眠/班表建議、經期與訓練搭配建議。語氣要溫暖、實用、鼓勵。
+
+【近7天體重】${recentWeights.map(w=>`${w.date}: ${w.w}kg`).join(', ')||'無資料'}
+【近7天訓練量(kg)】${recentVolumes.map(([d,v])=>`${d}: ${v.volume||0}kg`).join(', ')||'無資料'}
+【近7天飲食】${foods7.map(f=>`${f.date}: ${f.cal}kcal, 蛋白質${f.pro}g`).join(', ')||'無資料'}
+【大夜班次數（本月）】${nightShifts}次
+【平均月經週期】${avgCycle}天
+【上次月經開始】${lastPeriod?lastPeriod.start:'無資料'}
+【本週訓練天數】${Object.values(dayStats).filter(v=>v.volume>0).length}天`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    if(data.error){ aiText.textContent='⚠️ '+data.error.message; }
+    else { aiText.textContent=data.content?.map(c=>c.text||'').join('')||'分析失敗，請稍後再試'; }
+  }catch(e){
+    aiText.textContent='⚠️ 分析失敗：'+e.message;
+  }
+  btn.textContent='🤖 重新分析'; btn.disabled=false;
+}
+</script>
+</body>
+</html>
